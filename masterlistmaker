@@ -149,6 +149,14 @@
         <div class="output-body"><div class="output-preview" id="out-csv"></div></div>
       </div>
 
+      <div class="output-card" style="grid-column:1/-1">
+        <div class="output-card-header">
+          <div><div class="output-card-title">PlaylistGo CSV</div><div class="output-card-subtitle">Same columns as a PlaylistGo export — import with Local Playlist</div></div>
+          <div class="output-actions"><button class="btn-dl" onclick="downloadPlaylistGo()">Download PlaylistGo CSV</button></div>
+        </div>
+        <div class="output-body"><div class="output-preview" id="out-pgo"></div></div>
+      </div>
+
     </div>
 
     <div class="divider"></div>
@@ -215,6 +223,8 @@ function generate() {
   document.getElementById('out-csv').textContent = 'Song,Artist\n'+
     parsedSongs.map(s=>`"${s.title.replace(/"/g,'""')}","${(s.artist||'').replace(/"/g,'""')}"`).join('\n');
 
+  document.getElementById('out-pgo').textContent = buildPlaylistGoCSV();
+
   const title = document.getElementById('event-title').value.trim() || '(no title)';
   const img = document.getElementById('image-url').value.trim() || '(no image URL)';
   document.getElementById('download-info').innerHTML =
@@ -238,6 +248,21 @@ function downloadCSV() {
   const csv = 'Song,Artist\n'+parsedSongs.map(s=>`"${s.title.replace(/"/g,'""')}","${(s.artist||'').replace(/"/g,'""')}"`).join('\n');
   dlFile(csv, slugify(title)+'.csv', 'text/csv');
   showToast('CSV downloaded!');
+}
+
+function buildPlaylistGoCSV() {
+  const cols = ["path", "source", "groupId", "groupTitle", "groupThumb", "groupDesc", "trackId", "title", "artist", "album", "duration", "albumId", "albumArtist", "year", "genre", "composer", "trackNum", "discNum", "releaseDate", "playlistName", "version", "thumbnail", "platformId", "country"];
+  const fixed = {"path": "", "source": "Playlists", "groupId": "spotify:playlist:1zRWWvpm9YYcC1N5UL1i1c", "groupTitle": "Soulful Christmas Bingo", "groupThumb": "https://image-cdn-fa.spotifycdn.com/image/ab67706c0000d72c8e4fcaaed894e504426bda64", "groupDesc": "", "trackId": "", "album": "Merry Christmas", "duration": "155492", "albumId": "spotify:album:61ulfFSmmxMhc2wCdmdMkN", "albumArtist": "Mariah Carey", "year": "", "genre": "", "composer": "", "trackNum": "4", "discNum": "1", "releaseDate": "", "playlistName": "Soulful Christmas Bingo", "version": "1.1.2", "thumbnail": "https://i.scdn.co/image/ab67616d0000b273c0862332847213b151ffab31", "platformId": "tp-spotify-music", "country": "us"};
+  const esc = v => /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+  const rows = parsedSongs.map(s => cols.map(c => esc(c==='title' ? s.title : c==='artist' ? s.artist : (fixed[c]||''))).join(','));
+  return cols.join(',') + '\n' + rows.join('\n');
+}
+
+function downloadPlaylistGo() {
+  if (!parsedSongs.length) { showToast('Generate formats first!'); return; }
+  const title = document.getElementById('event-title').value.trim() || 'music-bingo';
+  dlFile(buildPlaylistGoCSV(), 'PlaylistGo_'+slugify(title)+'.csv', 'text/csv');
+  showToast('PlaylistGo CSV downloaded!');
 }
 
 function downloadHTML() {
